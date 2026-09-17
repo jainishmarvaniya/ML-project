@@ -1,28 +1,26 @@
 {
-  "MAE": 31.7882,
-  "MSE": 1956.6676,
-  "RMSE": 44.2342,
-  "RSS": 2318651.1357,
-  "MAPE": 1.0023,
-  "R2": 0.989606,
-  "Adjusted_R2": 0.989562,
-  "Total_Rows": 5925,
+  "MAE": 4.501,
+  "MSE": 62.3295,
+  "RMSE": 7.8949,
+  "RSS": 73922.7523,
+  "MAPE": 0.6713,
+  "R2": 0.999957,
+  "Adjusted_R2": 0.999957,
+  "Total_Rows": 5926,
   "Train_Rows": 4740,
-  "Test_Rows": 1185,
+  "Test_Rows": 1186,
   "Features": [
     "Open",
     "High",
     "Low",
-    "Close",
     "Volume"
   ],
-  "Target": "Next_Day_Close",
+  "Target": "Close",
   "Coefficients": {
-    "Open": -0.051376,
-    "High": 0.053324,
-    "Low": 0.129814,
-    "Close": 0.870128,
-    "Volume": 0.0
+    "Open": -682.190835,
+    "High": 969.069208,
+    "Low": 913.391517,
+    "Volume": -0.388294
   },
-  "Intercept": -0.206681
+  "Intercept": 1211.462353
 }

@@ -52,5 +52,9 @@ export const getModelRecommendation = async (payload) => {
   return response.data;
 };
 
-export default api;
+export const getCurrentTCSData = async () => {
+  const response = await api.get('/current');
+  return response.data;
+};
 
+export default api;

@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException, status
+import yfinance as yf
 from typing import List, Dict, Any
 from app.schemas.predict_schema import PredictionInput, PredictionOutput, RecommendInput, RecommendOutput
 from app.services.model_service import model_service
@@ -13,6 +14,27 @@ router = APIRouter(prefix="", tags=["Prediction"])
 )
 def get_available_models():
     return model_service.get_available_models()
+
+@router.get("/current", summary="Get Current TCS Data")
+def get_current_tcs_data():
+    try:
+        tcs = yf.Ticker("TCS.NS")
+        df = tcs.history(period="1d")
+        if df.empty:
+            raise ValueError("No data returned from yfinance")
+        latest = df.iloc[-1]
+        return {
+            "Open": round(float(latest["Open"]), 2),
+            "High": round(float(latest["High"]), 2),
+            "Low": round(float(latest["Low"]), 2),
+            "Close": round(float(latest["Close"]), 2),
+            "Volume": int(latest["Volume"])
+        }
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to fetch current data: {str(e)}",
+        )
 
 @router.post(
     "/predict",

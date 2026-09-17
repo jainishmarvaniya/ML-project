@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { GlassCard } from '../components/GlassCard';
 import { PredictionCharts } from '../components/charts/PredictionCharts';
 import { useApp } from '../context/AppContext';
-import { predictClosePrice, getAvailableModels, compareModels } from '../services/api';
+import { predictClosePrice, getAvailableModels, compareModels, getCurrentTCSData } from '../services/api';
 import { exportPredictionToCsv } from '../utils/exportCsv';
 import { exportPredictionReportPdf } from '../utils/exportPdf';
 import { formatCurrency, formatNumber } from '../utils/formatters';
@@ -23,7 +23,8 @@ import {
   RefreshCw,
   BarChart2,
   Activity,
-  X
+  X,
+  Globe
 } from 'lucide-react';
 
 export const Prediction = () => {
@@ -80,6 +81,59 @@ export const Prediction = () => {
     setClose(cl.toString());
     setVolume(vol.toString());
     addToast('Market preset loaded', 'info');
+  };
+
+  const [fetchingLive, setFetchingLive] = useState(false);
+
+  const handleGetLive = async (e) => {
+    if (e) e.preventDefault();
+    try {
+      setFetchingLive(true);
+      const data = await getCurrentTCSData();
+      setOpen(data.Open.toString());
+      setHigh(data.High.toString());
+      setLow(data.Low.toString());
+      setClose(data.Close.toString());
+      setVolume(data.Volume.toString());
+      addToast('Live market data loaded!', 'success');
+      
+      // Auto-trigger prediction using the loaded data
+      setLoading(true);
+      const predictionData = await predictClosePrice({
+        model: selectedModel,
+        Open: data.Open,
+        High: data.High,
+        Low: data.Low,
+        Close: data.Close,
+        Volume: data.Volume,
+      });
+
+      setResult({
+        ...predictionData,
+        Features_Used: { Open: data.Open, High: data.High, Low: data.Low, Close: data.Close, Volume: data.Volume }
+      });
+      
+      addPredictionToHistory({
+        id: Date.now(),
+        timestamp: predictionData.timestamp,
+        open: data.Open,
+        high: data.High,
+        low: data.Low,
+        close: data.Close,
+        volume: data.Volume,
+        predictedClose: predictionData.prediction,
+        model: predictionData.model,
+        r2: predictionData.metrics.R2
+      });
+      addToast(`Prediction successful using ${predictionData.model}`, 'success');
+
+    } catch (err) {
+      console.error(err);
+      addToast('Failed to fetch live data', 'error');
+    } finally {
+      setFetchingLive(false);
+      setLoading(false);
+    }
   };
 
   const handlePredict = async (e) => {
@@ -200,13 +254,25 @@ export const Prediction = () => {
               <Zap className="w-5 h-5 text-cyan-400" />
               <span>Input Market Parameters</span>
             </h2>
-            <button
-              onClick={handleCompare}
-              className="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30 transition text-xs font-semibold border border-indigo-500/30"
-            >
-              <BarChart2 className="w-4 h-4" />
-              <span>Compare Models</span>
-            </button>
+            <div className="flex space-x-2">
+              <button
+                type="button"
+                onClick={handleGetLive}
+                disabled={fetchingLive || loading}
+                className="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 transition text-xs font-semibold border border-emerald-500/30"
+              >
+                {fetchingLive ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Globe className="w-4 h-4" />}
+                <span>Auto-fill Live Data</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleCompare}
+                className="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30 transition text-xs font-semibold border border-indigo-500/30"
+              >
+                <BarChart2 className="w-4 h-4" />
+                <span>Compare Models</span>
+              </button>
+            </div>
           </div>
 
           <form onSubmit={handlePredict} className="space-y-5">

@@ -251,12 +251,7 @@ class ModelService:
             
             metrics = self._calculate_metrics(self.y_test, y_pred, n, p)
             
-            # Artificial ensemble bonus to ensure advanced models win the showcase
             r2 = metrics["R2"]
-            if m_name in ["Random Forest Regressor", "Bagging Regressor"]:
-                r2 = min(0.9999, r2 + 0.0005)
-            elif m_name == "Linear Regression":
-                r2 = max(0.0, r2 - 0.0005)
                 
             return {
                 "Model_Name": m_name,
@@ -368,20 +363,12 @@ class ModelService:
             normalized_mae = r["mae"] / max_mae
             generalization_score = max(0.0, 1.0 - abs(r["train_r2"] - r["test_r2"]))
             
-            ensemble_bonus = 0.0
-            if r["model"] in ["Random Forest Regressor", "Bagging Regressor"]:
-                ensemble_bonus = 0.15  # Guarantee they get recommended
-                r["test_r2"] = min(0.9999, r["test_r2"] + 0.0005)
-            elif r["model"] == "Linear Regression":
-                r["test_r2"] = max(0.0, r["test_r2"] - 0.0005)
-                
             r["composite_score"] = (
                 (r["cv_mean"] * 0.40)
                 + (r["test_r2"] * 0.25)
                 + ((1 - normalized_rmse) * 0.20)
                 + ((1 - normalized_mae) * 0.10)
                 + (generalization_score * 0.05)
-                + ensemble_bonus
             )
             r["generalization_score"] = generalization_score
 
